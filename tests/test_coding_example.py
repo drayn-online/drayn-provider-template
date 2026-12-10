@@ -68,6 +68,13 @@ class CodingExampleTests(unittest.TestCase):
         self.assertEqual(self.provider.submit({**coding_job(), "model": "caller-selected"})["status_code"], 400)
         self.respond.assert_not_called()
 
+    def test_rejects_unsafe_or_oversized_utf8_source_before_execution(self):
+        for text in ("é" * 16_001, "\0", "\ud800"):
+            request = coding_job()
+            request["inputs"]["files"][0]["text"] = text
+            self.assertEqual(self.provider.submit(request)["status_code"], 400)
+        self.respond.assert_not_called()
+
     def test_replay_keeps_original_effort_and_changed_effort_conflicts(self):
         request = coding_job()
         self.provider.submit(request)

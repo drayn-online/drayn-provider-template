@@ -18,8 +18,9 @@ def valid_path(value: Any) -> bool:
         valid_nonempty_string(value)
         and "\\" not in value
         and ":" not in value
+        and len(value) <= 240
         and value.isprintable()
-        and all(part not in ("", ".", "..") for part in value.split("/"))
+        and all(part == part.strip() and part not in ("", ".", "..") for part in value.split("/"))
     )
 
 
@@ -77,7 +78,11 @@ def validate_coding_job(job: dict[str, Any]) -> tuple[bool, str]:
             return False, "Source timestamps must be ISO 8601 timestamps with a time zone."
         ids.add(file["id"])
         paths.add(file["path"])
-    if sum(len(file["text"]) for file in files) > 32_000:
+    try:
+        source_bytes = sum(len(file["text"].encode("utf-8")) for file in files)
+    except UnicodeEncodeError:
+        return False, "Source snapshots must be valid UTF-8."
+    if source_bytes > 32_000 or any("\0" in file["text"] for file in files):
         return False, "The source snapshot exceeds the example's input limit."
     return True, ""
 

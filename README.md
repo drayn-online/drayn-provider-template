@@ -34,7 +34,7 @@ The job supplies the subject/entity. External-service credentials stay provider-
 - `schemas.py` - v0.2 contract validation helpers
 - `sample-job.json` - canonical observation job
 - `sample-x-job.json` - canonical X observation example
-- `sample-coding-job.json` - proposed coding capability example with a per-job reasoning level
+- `sample-coding-job.json` - coding capability example with a per-job reasoning level
 - `tests/test_provider.py` - contract-level local tests
 
 ## Contract-shaped job
@@ -108,7 +108,7 @@ With `X_BEARER_TOKEN`, the example adapter demonstrates provider-owned X access,
 
 ## Coding capability fixture
 
-This proposed capability profile uses `drayn.coding.task.v1`, capability version `"1"` and `protocol_version: "0.2"`. Its wire shape is subject to review against the canonical v0.2.1 contract. The `constraints.reasoning_effort` field is required by this profile. The fixture accepts `low` and `medium` and passes the selected value to its local response function in the OpenAI Responses API shape `reasoning.effort`. The Platform consumer is responsible for authorising the choice before dispatch.
+The coding capability profile uses `drayn.coding.task.v1`, capability version `"1"` and `protocol_version: "0.2"`. The v0.2.1 clarification keeps the shared envelope at wire version 0.2. The effort is a coding capability constraint, and the provider controls its model configuration. The `constraints.reasoning_effort` field is required by this profile. The fixture accepts `low` and `medium` and passes the selected value to its local response function in the OpenAI Responses API shape `reasoning.effort`. The Platform consumer is responsible for authorising the choice before dispatch.
 
 Start the coding example and submit the supplied fictional source.
 
