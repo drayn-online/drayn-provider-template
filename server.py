@@ -6,7 +6,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from capabilities import X_OBSERVE, capability_document
+from adapters.coding_example import CodingExampleAdapter
+from adapters.x_observer import XObserverAdapter
+from capabilities import CODING_TASK, X_OBSERVE, capability_document
 from provider import DRAYNProvider
 
 
@@ -15,15 +17,19 @@ PORT = int(os.getenv("PROVIDER_PORT", "8010"))
 ROOT = Path(__file__).parent
 TOKEN_FILE = ROOT / "provider-token.txt"
 
+example = os.getenv("DRAYN_PROVIDER_EXAMPLE", "observation")
+if example == "coding":
+    capability, adapter = CODING_TASK, CodingExampleAdapter()
+elif example == "observation":
+    capability, adapter = X_OBSERVE, XObserverAdapter()
+else:
+    raise SystemExit("DRAYN_PROVIDER_EXAMPLE must be observation or coding.")
+
 provider = DRAYNProvider(
     provider_id=os.getenv("PROVIDER_ID", "provider-local"),
-    capabilities={
-        X_OBSERVE.id: capability_document(X_OBSERVE),
-    },
+    capabilities={capability.id: capability_document(capability)},
 )
-
-from adapters.x_observer import XObserverAdapter
-provider.register_adapter(X_OBSERVE.id, XObserverAdapter())
+provider.register_adapter(capability.id, adapter)
 
 if os.getenv("DRAYN_PROVIDER_TOKEN"):
     provider.token = os.environ["DRAYN_PROVIDER_TOKEN"]

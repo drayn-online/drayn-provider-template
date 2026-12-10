@@ -10,9 +10,6 @@ class ProviderAdapter(ABC):
     @abstractmethod
     def execute(self, job: dict[str, Any]) -> dict[str, Any]:
         """
-        Return provider observations.
-
-        The adapter must not answer the consumer's higher-level question.
-        It supplies observations/evidence for DRAYN to reason over.
+        Return the result defined by the adapter's capability.
         """
         raise NotImplementedError

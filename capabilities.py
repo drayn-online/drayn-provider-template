@@ -20,6 +20,12 @@ X_OBSERVE = Capability(
     ),
 )
 
+CODING_TASK = Capability(
+    id="drayn.coding.task.v1",
+    version="1",
+    description="Prepare a coding draft from a supplied source snapshot.",
+)
+
 
 def capability_document(capability: Capability) -> dict[str, Any]:
     return {

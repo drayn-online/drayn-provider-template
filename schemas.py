@@ -18,7 +18,7 @@ def valid_nonempty_string(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def validate_job(request: dict[str, Any], supported_capabilities: set[str]) -> tuple[bool, str]:
+def validate_job(request: dict[str, Any], supported_capabilities: dict[str, str]) -> tuple[bool, str]:
     required = (
         "job_id",
         "protocol_version",
@@ -55,8 +55,9 @@ def validate_job(request: dict[str, Any], supported_capabilities: set[str]) -> t
     if capability_id not in supported_capabilities:
         return False, f"Unsupported capability: {capability_id}"
 
-    if capability_version != PROTOCOL_VERSION:
-        return False, f"capability.version must be {PROTOCOL_VERSION}."
+    expected_version = supported_capabilities[capability_id]
+    if capability_version != expected_version:
+        return False, f"capability.version must be {expected_version} for {capability_id}."
 
     if not isinstance(request["consumer"], dict):
         return False, "consumer must be an object."

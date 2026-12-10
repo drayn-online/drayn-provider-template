@@ -3,9 +3,12 @@ from __future__ import annotations
 import secrets
 import threading
 import uuid
+from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
 
+from adapters.coding_example import validate_coding_job
+from capabilities import CODING_TASK, X_OBSERVE
 from schemas import PROTOCOL_VERSION, validate_job, validate_x_observe_job
 
 
@@ -28,14 +31,17 @@ class DRAYNProvider:
         self.adapters[capability_id] = adapter
 
     def validate(self, request: dict[str, Any]) -> tuple[bool, str]:
-        ok, message = validate_job(request, set(self.capabilities))
+        versions = {key: capability["version"] for key, capability in self.capabilities.items()}
+        ok, message = validate_job(request, versions)
         if not ok:
             return False, message
 
         capability_id = request["capability"]["id"]
 
-        if capability_id == "social.x.observe":
+        if capability_id == X_OBSERVE.id:
             return validate_x_observe_job(request)
+        if capability_id == CODING_TASK.id:
+            return validate_coding_job(request)
 
         return True, ""
 
@@ -53,10 +59,20 @@ class DRAYNProvider:
             }
 
         job_id = request["job_id"]
+        capability_id = request["capability"]["id"]
 
         with self.lock:
             if job_id in self.jobs:
                 existing = self.jobs[job_id]
+                original = existing["request"]
+                if CODING_TASK.id in (capability_id, original["capability"]["id"]) and request != original:
+                    return {
+                        "status_code": 409,
+                        "payload": {"error": {
+                            "code": "JOB_ID_CONFLICT",
+                            "message": "The job ID is already bound to a different request.",
+                        }},
+                    }
                 payload = {
                     "job_id": job_id,
                     "provider_id": self.provider_id,
@@ -66,15 +82,13 @@ class DRAYNProvider:
                     payload["error"] = existing["error"]
                 return {"status_code": 202, "payload": payload}
 
-            capability_id = request["capability"]["id"]
-
             if capability_id not in self.adapters:
                 error = {
                     "code": "CAPABILITY_UNAVAILABLE",
                     "message": "Capability is declared but not currently available.",
                 }
                 self.jobs[job_id] = {
-                    "request": request,
+                    "request": deepcopy(request),
                     "provider_id": self.provider_id,
                     "status": "refused",
                     "error": error,
@@ -90,7 +104,7 @@ class DRAYNProvider:
                 }
 
             self.jobs[job_id] = {
-                "request": request,
+                "request": deepcopy(request),
                 "provider_id": self.provider_id,
                 "status": "accepted",
                 "accepted_at": now(),
@@ -169,6 +183,9 @@ class DRAYNProvider:
 
         request = job["request"]
         result = job["result"]
+        provenance = result.get("provenance", [])
+        if request["capability"]["id"] == CODING_TASK.id:
+            result = {key: value for key, value in result.items() if key != "provenance"}
 
         return 200, {
             "job_id": job_id,
@@ -176,7 +193,7 @@ class DRAYNProvider:
             "capability": request["capability"],
             "status": "completed",
             "result": result,
-            "provenance": result.get("provenance", []),
+            "provenance": provenance,
             "accounting": {
                 "accepted_at": job["accepted_at"],
                 "started_at": job["started_at"],
