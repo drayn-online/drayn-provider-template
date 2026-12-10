@@ -1,0 +1,21 @@
+{
+  "job_id": "coding-example-low",
+  "protocol_version": "0.2",
+  "capability": {"id": "drayn.coding.task.v1", "version": "1"},
+  "consumer": {"consumer_id": "drayn-authority"},
+  "objective": {"type": "coding", "question": "Review the addition function for arithmetic mistakes."},
+  "inputs": {
+    "operation": "review_code",
+    "base_revision": "synthetic-snapshot-1",
+    "files": [{"id": "source-1", "path": "maths.py", "text": "def add(left, right):\n    return left - right\n"}]
+  },
+  "constraints": {"max_output_tokens": 512, "reasoning_effort": "low"},
+  "output": {"format": "structured_coding"},
+  "payment": {
+    "payment_reference": "fixture-coding-example-low",
+    "currency": "USDC",
+    "network": "solana",
+    "payer": "drayn-authority",
+    "payee": "provider-local"
+  }
+}

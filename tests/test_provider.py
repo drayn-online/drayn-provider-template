@@ -142,16 +142,8 @@ class ProviderContractTests(unittest.TestCase):
             def execute(self, job):
                 raise RuntimeError("synthetic failure")
 
-        provider = DRAYNProvider(
-            "provider-fail",
-            {X_OBSERVE.id: {
-                "id": X_OBSERVE.id,
-                "version": X_OBSERVE.version,
-                "description": X_OBSERVE.description,
-            }},
-        )
-        provider.register_adapter(X_OBSERVE.id, FailingAdapter())
-        provider.submit(job("failure-test"))
+        self.provider.register_adapter(X_OBSERVE.id, FailingAdapter())
+        self.assertEqual(self.provider.submit(job("failure-test"))["status_code"], 202)
 
         status, payload = self.wait_for_status("failure-test", "failed")
         self.assertEqual(status, 200)

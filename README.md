@@ -16,7 +16,7 @@ The important boundary is:
         -> generic provider contract
         -> provider capability
         -> provider-owned adapter
-        -> observations
+        -> capability result
         -> result + provenance + accounting
 
 DRAYN describes the job. The provider decides how to perform the work.
@@ -30,9 +30,11 @@ The job supplies the subject/entity. External-service credentials stay provider-
 - `capabilities.py` - capability declaration
 - `adapters/base.py` - provider adapter interface
 - `adapters/x_observer.py` - example X observation adapter
+- `adapters/coding_example.py` - opt-in synthetic coding contract fixture
 - `schemas.py` - v0.2 contract validation helpers
 - `sample-job.json` - canonical observation job
 - `sample-x-job.json` - canonical X observation example
+- `sample-coding-job.json` - proposed coding capability example with a per-job reasoning level
 - `tests/test_provider.py` - contract-level local tests
 
 ## Contract-shaped job
@@ -46,7 +48,7 @@ The v0.2 template requires:
 - `objective.question`
 - job-scoped subject for `social.x.observe`
 - `constraints.time_window.from/to` when a window is requested
-- `output.format = "structured_observations"`
+- `output.format` for the requested capability (`structured_observations` for `social.x.observe`)
 - `payment.payment_reference`
 - `payment.currency = "USDC"`
 - `payment.network = "solana"`
@@ -59,14 +61,14 @@ Completed results use the canonical DRAYN-facing structure:
 
 - `result.format`
 - `result.summary`
-- `result.observations[]`
+- the capability-specific result fields, including `result.observations[]` for X observation
 - top-level `provenance[]`
 - `accounting`
 - original `payment`
 
 Actual external retrievals must populate `provenance[].retrieved_at`.
 
-Providers return observations/evidence, not DRAYN's final answer.
+DRAYN uses the returned evidence or draft in the consumer workflow.
 
 ## Authentication
 
@@ -94,7 +96,7 @@ Default:
 
 Set a provider token if desired:
 
-    NODE002_PROVIDER_TOKEN=...
+    DRAYN_PROVIDER_TOKEN=...
 
 If no token is supplied, a local token is generated and written to `provider-token.txt`. This file is runtime state and must not be committed.
 
@@ -103,6 +105,27 @@ For remote production exposure, use trusted HTTPS. Local HTTP is sufficient for 
 Without `X_BEARER_TOKEN`, the example X adapter returns clearly labelled synthetic observations for protocol testing. This does not establish live X observation readiness.
 
 With `X_BEARER_TOKEN`, the example adapter demonstrates provider-owned X access, username resolution, requested time-window handling, and canonical observation/provenance output.
+
+## Coding capability fixture
+
+This proposed capability profile uses `drayn.coding.task.v1`, capability version `"1"` and `protocol_version: "0.2"`. Its wire shape is subject to review against the canonical v0.2.1 contract. The `constraints.reasoning_effort` field is required by this profile. The fixture accepts `low` and `medium` and passes the selected value to its local response function in the OpenAI Responses API shape `reasoning.effort`. The Platform consumer is responsible for authorising the choice before dispatch.
+
+Start the coding example and submit the supplied fictional source.
+
+```sh
+DRAYN_PROVIDER_EXAMPLE=coding DRAYN_PROVIDER_TOKEN=local-example-token python server.py
+```
+
+```sh
+curl -H 'Authorization: Bearer local-example-token' -H 'Content-Type: application/json' \
+  --data-binary @sample-coding-job.json http://127.0.0.1:8010/jobs
+curl -H 'Authorization: Bearer local-example-token' http://127.0.0.1:8010/jobs/coding-example-low
+curl -H 'Authorization: Bearer local-example-token' http://127.0.0.1:8010/jobs/coding-example-low/result
+```
+
+Retrieve the result after the status reports `completed`. It includes the source revision, a sample finding, provenance, accounting and the original payment reference. To exercise `medium`, use a new job ID and payment reference. Repeating the original request returns the same job, and changing its effort under the original job ID returns `JOB_ID_CONFLICT`.
+
+Use the fixture with fictional source on loopback. It returns a deterministic review or patch for the documented `maths.py` snapshot. There are no model calls or test executions, so effective model, effective effort and usage are unknown. Job state is held in memory for the life of the process. Platform authorisation, budget and restart recovery belong to the production integration.
 
 ## Test
 
@@ -149,7 +172,7 @@ Failed/refused jobs retain an explicit error object in the status response.
 
 Implement `ProviderAdapter` in `adapters/base.py`.
 
-Then declare a capability and register its adapter. The generic HTTP contract remains the same; only the capability declaration and provider-owned adapter change.
+Declare the exact capability version, define its validation and register its adapter. The existing HTTP envelope and endpoints carry the capability-specific inputs, constraints and result.
 
 The intended architecture is that an independent developer can implement a specialist provider without access to the DRAYN repository.
 
